@@ -71,11 +71,7 @@
   <!-- FORM -->
   <section id="formView" class="card">
     <label>Nama Teknisi</label>
-    <select id="teknisi">
-      <option value="">— pilih teknisi —</option>
-      <option>Abdul Mufid</option>
-      <option>Wawan</option>
-    </select>
+    <select id="teknisi"></select>
 
     <label>Jenis Kegiatan</label>
     <select id="jenis">
@@ -160,10 +156,7 @@
     </div>
     <h3 id="judulList" style="margin:4px 4px 10px;font-size:15px"></h3>
     <div class="filters">
-      <select id="fTeknisi">
-        <option value="">Semua teknisi</option>
-        <option>Abdul Mufid</option><option>Wawan</option>
-      </select>
+      <select id="fTeknisi"></select>
       <select id="fJenis">
         <option value="">Semua jenis</option>
         <option>Maintenance</option><option>PSB</option>
@@ -210,6 +203,11 @@ const $ = id => document.getElementById(id);
 const toast = m => { const t=$("toast"); t.textContent=m; t.style.display="block"; setTimeout(()=>t.style.display="none",2800); };
 const fmt = d => d.toLocaleString("id-ID",{weekday:"long",day:"2-digit",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit"});
 const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ====== DAFTAR TEKNISI: tambah/ubah nama di baris ini (nama yang sama juga harus ada di firestore.rules) ====== */
+const TEKNISI = ["Abdul Mufid","Wawan","Apiz"];
+$("teknisi").innerHTML='<option value="">— pilih teknisi —</option>'+TEKNISI.map(n=>`<option>${esc(n)}</option>`).join("");
+$("fTeknisi").innerHTML='<option value="">Semua teknisi</option>'+TEKNISI.map(n=>`<option>${esc(n)}</option>`).join("");
 
 setInterval(()=>$("jam").textContent=fmt(new Date()),1000);
 $("jam").textContent=fmt(new Date());
@@ -439,8 +437,8 @@ function renderCal(){
   }
   $("cal").innerHTML=h;
   const mt=all.filter(r=>r.jenis==="Maintenance").length, psb=all.filter(r=>r.jenis==="PSB").length;
-  const ab=all.filter(r=>r.teknisi==="Abdul Mufid").length, wa=all.filter(r=>r.teknisi==="Wawan").length;
-  $("ringkas").innerHTML=`Total ${BULAN[m]} ${y}: <b>${all.length}</b> kegiatan · Maintenance <b>${mt}</b> · PSB <b>${psb}</b><br>Abdul Mufid <b>${ab}</b> · Wawan <b>${wa}</b>`;
+  const per=TEKNISI.map(n=>`${esc(n)} <b>${all.filter(r=>r.teknisi===n).length}</b>`).join(" · ");
+  $("ringkas").innerHTML=`Total ${BULAN[m]} ${y}: <b>${all.length}</b> kegiatan · Maintenance <b>${mt}</b> · PSB <b>${psb}</b><br>${per}`;
   $("judulList").textContent = selDay ? `Kegiatan tanggal ${selDay} ${BULAN[m]} ${y}` : `Semua kegiatan ${BULAN[m]} ${y}`;
 }
 document.addEventListener("click",e=>{
