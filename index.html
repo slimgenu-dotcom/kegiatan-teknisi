@@ -187,10 +187,8 @@
       <input id="tAlamat" placeholder="Alamat atau patokan lokasi">
       <label>Keterangan / Instruksi</label>
       <textarea id="tKet" placeholder="Contoh: Pelanggan mengeluh internet putus-putus, bawa patchcord cadangan"></textarea>
-      <div class="row">
-        <div><label>Tanggal</label><input id="tTanggal" type="date"></div>
-        <div><label>Jam</label><input id="tJam" type="time" value="09:00"></div>
-      </div>
+      <label>Tanggal</label>
+      <input id="tTanggal" type="date">
       <label>Prioritas</label>
       <select id="tPrioritas">
         <option value="Normal">Normal</option>
@@ -575,6 +573,7 @@ $("fTeknisi").onchange=render; $("fJenis").onchange=render;
 let tugas=[], unsubT=null, activeTugas=null;
 const todayStr=()=>{ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
 const fmtJadwal=d=>d.toLocaleString("id-ID",{weekday:"short",day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
+const fmtTgl=d=>d.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
 const ms=x=>x?.toMillis?x.toMillis():0;
 const dayStart=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();
 const dayKey=t=>dayStart(t.jadwal?.toDate?t.jadwal.toDate():new Date(0));
@@ -600,20 +599,20 @@ function renderTugas(){
   const mine=tugas.filter(t=>!ft||t.teknisi===ft);
   /* Urutan kerja: tanggal paling awal dulu; dalam satu hari URGENT dulu, lalu jam paling awal */
   const wait=mine.filter(t=>t.status!=="Selesai")
-    .sort((a,b)=>dayKey(a)-dayKey(b)||((a.prioritas==="Tinggi")?0:1)-((b.prioritas==="Tinggi")?0:1)||ms(a.jadwal)-ms(b.jadwal));
+    .sort((a,b)=>dayKey(a)-dayKey(b)||((a.prioritas==="Tinggi")?0:1)-((b.prioritas==="Tinggi")?0:1)||ms(a.dibuat)-ms(b.dibuat));
   const done=mine.filter(t=>t.status==="Selesai").sort((a,b)=>ms(b.selesaiPada)-ms(a.selesaiPada)).slice(0,15);
   $("tabTugas").textContent="📌 Tugas"+(wait.length?" ("+wait.length+")":"");
   $("judulTugas").textContent=wait.length?`Urutan pekerjaan — ${wait.length} tugas menunggu`:"Tidak ada tugas yang menunggu 🎉";
   const now=Date.now();
   $("tugasList").innerHTML=wait.map((t,i)=>{
-    const jd=t.jadwal?.toDate?t.jadwal.toDate():null, late=jd&&jd.getTime()<now, urgent=t.prioritas==="Tinggi";
+    const jd=t.jadwal?.toDate?t.jadwal.toDate():null, late=jd&&dayStart(jd)<dayStart(new Date()), urgent=t.prioritas==="Tinggi";
     return `<div class="card item" style="border-left:5px solid ${urgent?"#c62828":"#1565c0"}">
       <span class="badge ${t.jenis==="PSB"?"b-psb":"b-mt"}">${esc(t.jenis)}</span>
       ${urgent?'<span class="badge" style="background:#c62828">URGENT</span>':""}
       ${late?'<span class="badge" style="background:#6a1b9a">Terlambat</span>':""}
       ${dayBadge(jd)}
       <h3>${i+1}. ${esc(t.pelanggan)}</h3>
-      <div class="meta">👷 ${esc(t.teknisi)} · 📅 ${jd?esc(fmtJadwal(jd)):"-"}</div>
+      <div class="meta">👷 ${esc(t.teknisi)} · 📅 ${jd?esc(fmtTgl(jd)):"-"}</div>
       ${t.alamat?`<div class="kv"><b>Lokasi:</b> ${esc(t.alamat)}</div>`:""}
       ${t.keterangan?`<div class="kv"><b>Instruksi:</b> ${esc(t.keterangan)}</div>`:""}
       <button class="btn" data-mulai="${t.id}" style="margin-top:10px">✅ Kerjakan &amp; Entry</button>
@@ -667,7 +666,7 @@ document.addEventListener("click",async e=>{
 $("tSimpan").onclick=async()=>{
   if(!isAdmin) return toast("Hanya admin yang bisa membuat tugas");
   const teknisi=$("tTeknisi").value, pelanggan=$("tPelanggan").value.trim();
-  const tgl=$("tTanggal").value, jam=$("tJam").value||"09:00";
+  const tgl=$("tTanggal").value;
   if(!teknisi) return toast("Pilih teknisi");
   if(!pelanggan) return toast("Isi nama pelanggan");
   if(!tgl) return toast("Pilih tanggal");
@@ -675,7 +674,7 @@ $("tSimpan").onclick=async()=>{
   try{
     const base={
       jenis:$("tJenis").value, pelanggan, alamat:$("tAlamat").value.trim(), keterangan:$("tKet").value.trim(),
-      jadwal:Timestamp.fromDate(new Date(tgl+"T"+jam)), prioritas:$("tPrioritas").value, status:"Menunggu"
+      jadwal:Timestamp.fromDate(new Date(tgl+"T00:00")), prioritas:$("tPrioritas").value, status:"Menunggu"
     };
     /* "Semua teknisi": dibuatkan satu tugas untuk tiap teknisi, jadi masing-masing punya daftar & status sendiri */
     const targets=(teknisi==="__SEMUA__")?TEKNISI:[teknisi];
