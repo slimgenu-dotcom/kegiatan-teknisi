@@ -8,13 +8,14 @@ service cloud.firestore {
         && request.auth.token.email == 'admin@gmail.com';
     }
 
+    // ===== Catatan kegiatan teknisi =====
     match /kegiatan/{doc} {
       // Semua pengguna aplikasi (teknisi & admin) boleh MELIHAT riwayat
       allow read: if request.auth != null;
 
       // Teknisi & admin boleh MENAMBAH catatan
       allow create: if request.auth != null
-        && request.resource.data.teknisi in ['Abdul Mufid', 'Wawan']
+        && request.resource.data.teknisi in ['Abdul Mufid', 'Wawan', 'Apiz']
         && request.resource.data.jenis in ['Maintenance', 'PSB'];
 
       // Hanya admin yang boleh MENGHAPUS catatan
@@ -22,7 +23,6 @@ service cloud.firestore {
 
       // Satu-satunya perubahan yang diizinkan: pembersihan foto otomatis,
       // yaitu mengosongkan foto setelah lewat batas waktu (hapusFotoPada).
-      // Teks catatan tidak bisa diedit oleh siapa pun.
       allow update: if request.auth != null
         && 'hapusFotoPada' in resource.data
         && resource.data.hapusFotoPada <= request.time
@@ -30,6 +30,24 @@ service cloud.firestore {
              .hasOnly(['foto', 'fotoDihapus', 'hapusFotoPada'])
         && request.resource.data.foto.size() == 0
         && request.resource.data.fotoDihapus == true;
+    }
+
+    // ===== Tugas dari admin =====
+    match /tugas/{id} {
+      // Semua pengguna aplikasi boleh melihat tugas
+      allow read: if request.auth != null;
+
+      // Hanya admin yang boleh membuat & menghapus tugas
+      allow create, delete: if isAdmin();
+
+      // Admin boleh mengubah tugas. Teknisi hanya boleh menandai
+      // tugas yang masih "Menunggu" menjadi "Selesai" (tanpa mengubah isinya).
+      allow update: if isAdmin()
+        || (request.auth != null
+            && resource.data.status == 'Menunggu'
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['status', 'kegiatanId', 'selesaiPada'])
+            && request.resource.data.status == 'Selesai');
     }
   }
 }

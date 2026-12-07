@@ -39,6 +39,13 @@ Catatan: siapa pun yang membuka alamat web aplikasi bisa melihat riwayat (termas
 - Ini berjalan di sisi aplikasi (paket Spark tidak punya Cloud Functions terjadwal), jadi pembersihan terjadi saat ada yang membuka aplikasi.
 - Kegiatan yang dibuat sebelum fitur ini tidak punya tanggal hapus, jadi fotonya tidak ikut terhapus otomatis.
 
+## Tugas dari admin
+- Admin login lalu buka tab **📌 Tugas** → isi form "Buat Tugas Baru" (teknisi, jenis, pelanggan, lokasi, instruksi, tanggal & jam, prioritas).
+- Teknisi membuka tab Tugas: daftar tugas diurutkan **URGENT dulu, lalu jadwal paling awal**. Tugas yang lewat jadwal diberi label "Terlambat".
+- Teknisi menekan **Kerjakan & Entry** → form entry terisi otomatis dari tugas. Setelah disimpan, tugas otomatis berstatus **Selesai**.
+- Teknisi tetap bisa mengisi entry biasa tanpa tugas lewat tab **Entry Kegiatan**.
+- Perlu mem-Publish ulang `firestore.rules` (ada aturan baru untuk koleksi `tugas`).
+
 ## Langkah 2 — Upload ke GitHub & aktifkan Pages
 1. Buat repository baru di GitHub (mis. `catatan-teknisi`).
 2. Upload `index.html`, `firestore.rules`, `README.md`.
